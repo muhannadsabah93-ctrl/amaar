@@ -1186,6 +1186,7 @@
             if (confirm(`هل أنت متأكد من حذف السجل رقم (${recId})؟`)) {
                 try {
                     await deleteDoc(doc(db, "records", recId));
+                    filterRecordsLog();
                     alert('تم حذف السجل بنجاح.');
                 } catch (error) {
                     console.error("خطأ أثناء حذف السجل: ", error);
@@ -1382,11 +1383,15 @@
         function populateRecordsVehicleDropdown() {
             const select = document.getElementById('recFilterVehicle');
             if(!select) return;
+            const previousSelectedVehicle = select.value;
             select.innerHTML = '<option value="">كافة الآليات</option>';
             const filtered = windowVehicles.filter(v => (v.systemType || 'km') === currentSystem);
             filtered.forEach(v => {
                 select.innerHTML += `<option value="${v.code}">${v.code} - ${v.name}</option>`;
             });
+            if (previousSelectedVehicle && select.querySelector(`option[value="${previousSelectedVehicle}"]`)) {
+                select.value = previousSelectedVehicle;
+            }
         }
 
         window.filterRecordsLog = function() {
