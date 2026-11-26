@@ -503,6 +503,7 @@
         let filteredRecords = [];
         let currentSystem = 'km'; 
         let currentRole = '';
+        let isSubmittingDriverCheck = false;
 
         window.onload = function() {
             initFirebaseRealtimeSync();
@@ -692,10 +693,14 @@
             const code = selectElement.value;
             const infoBox = document.getElementById('driverVehicleInfoBox');
             const currentValInput = document.getElementById('driverCurrentValInput');
+            const qtyInput = document.getElementById('driverQtyInput');
+            const siteInput = document.getElementById('driverSiteInput');
             const badgeWrapper = document.getElementById('remainingBadgeWrapper');
             const submitBtn = document.getElementById('driverSubmitBtn');
 
             if(currentValInput) currentValInput.value = '';
+            if(qtyInput) qtyInput.value = '';
+            if(siteInput) siteInput.value = '';
             
             const statusCard = document.getElementById('driverStatusCard');
             if(statusCard) statusCard.classList.add('hidden');
@@ -716,7 +721,6 @@
                 return; 
             }
 
-            // إظهار زر الإرسال عند اختيار الآلية بنجاح
             if(submitBtn) submitBtn.classList.remove('hidden');
 
             const v = windowVehicles.find(item => item.code === code);
@@ -883,7 +887,6 @@
             }
         };
 
-        // دالة مساعدة لحساب الفارق الزمني بالساعات
         function calculateTimeDifferenceInHours(h1, m1, p1, h2, m2, p2) {
             let hour1 = parseInt(h1, 10);
             let hour2 = parseInt(h2, 10);
@@ -907,8 +910,9 @@
             return parseFloat((diffMinutes / 60).toFixed(2));
         }
 
-        // دالة إرسال وحفظ السجل المضافة حديثاً لحل المشكلة
         window.submitDriverCheck = async function() {
+            if (isSubmittingDriverCheck) return;
+
             const code = document.getElementById('driverVehicleSelect').value;
             if (!code) {
                 alert('يرجى اختيار الآلية / السائق أولاً!');
@@ -979,16 +983,33 @@
                 };
             }
 
+            const submitBtn = document.getElementById('driverSubmitBtn');
+            isSubmittingDriverCheck = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
             try {
                 await setDoc(doc(db, "records", recId), recordObj);
                 alert('تم إرسال وحفظ السجل بنجاح!');
-                
-                // إعادة ضبط الحقول
+
+                const qtyInput = document.getElementById('driverQtyInput');
+                const siteInput = document.getElementById('driverSiteInput');
+                if (qtyInput) qtyInput.value = '';
+                if (siteInput) siteInput.value = '';
+
                 document.getElementById('driverVehicleSelect').value = '';
                 window.onDriverVehicleChange();
             } catch (err) {
                 console.error("خطأ أثناء حفظ السجل:", err);
                 alert('حدث خطأ أثناء حفظ البيانات، يرجى المحاولة لاحقاً.');
+            } finally {
+                isSubmittingDriverCheck = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
             }
         };
 
@@ -1573,3 +1594,4 @@
     </script>
 </body>
 </html>
+```[cite: 1]
