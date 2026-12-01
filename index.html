@@ -34,17 +34,68 @@
         .glass-card { background: #1e293b; border: 2px solid #334155; }
         
         #printable-report { display: none; }
+        #receipt-print-area { display: none; }
 
         @media print {
+            @page {
+                margin: 0;
+            }
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
             body * { visibility: hidden; }
             
-            body.print-receipt-mode #receipt-print-area, body.print-receipt-mode #receipt-print-area * { visibility: visible; }
+            /* إعدادات طباعة الوصل الحراري 57 ملم */
+            body.print-receipt-mode #receipt-print-area, 
+            body.print-receipt-mode #receipt-print-area * { 
+                visibility: visible; 
+            }
             body.print-receipt-mode #receipt-print-area {
-                display: block !important; position: absolute; left: 0; top: 0; width: 58mm;
-                padding: 2mm; font-family: 'Courier New', monospace; font-size: 11px; color: #000; background: #fff;
+                display: block !important; 
+                position: absolute; 
+                left: 0; 
+                top: 0; 
+                width: 57mm;
+                box-sizing: border-box;
+                padding: 1.5mm; 
+                font-family: 'Tajawal', 'Cairo', sans-serif; 
+                color: #000000 !important; 
+                background: #ffffff !important;
+                direction: rtl;
+            }
+            body.print-receipt-mode #receipt-print-area table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 4px;
+            }
+            body.print-receipt-mode #receipt-print-area th,
+            body.print-receipt-mode #receipt-print-area td {
+                border: 1.5px solid #000000 !important;
+                padding: 4px 3px;
+                font-size: 13px;
+                font-weight: 900;
+                color: #000000 !important;
+                line-height: 1.3;
+                word-wrap: break-word;
+            }
+            body.print-receipt-mode #receipt-print-area th {
+                width: 40%;
+                text-align: right;
+                background-color: #ffffff !important;
+            }
+            body.print-receipt-mode #receipt-print-area td {
+                width: 60%;
+                text-align: center;
+                font-size: 13.5px;
             }
 
-            body.print-report-mode #printable-report, body.print-report-mode #printable-report * { visibility: visible; }
+            /* إعدادات طباعة التقارير A4 */
+            body.print-report-mode #printable-report, 
+            body.print-report-mode #printable-report * { 
+                visibility: visible; 
+            }
             body.print-report-mode #printable-report {
                 display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 15mm;
                 direction: rtl; background-color: #ffffff !important; color: #000000 !important; font-family: 'Tajawal', sans-serif;
@@ -321,7 +372,7 @@
 
                     <div id="serviceSummaryBox" class="hidden bg-slate-900 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
                         <p class="text-slate-300">اسم الآلية: <span id="svcName" class="text-white font-black"></span></p>
-                        <p class="text-slate-300">العداد السابق الحالي: <span id="svcPrevHours" class="text-amber-400 font-black"></span></p>
+                        <p class="text-slate-300"><span id="svcPrevLabel">العداد السابق (مجموع الساعات / القراءة قبل التصفير)</span>: <span id="svcPrevHours" class="text-amber-400 font-black"></span></p>
                     </div>
 
                     <div>
@@ -343,8 +394,8 @@
                     </div>
 
                     <div>
-                        <label id="lblSvcNewOdo" class="block text-xs text-slate-400 mb-1">العداد الجديد (كم):</label>
-                        <input type="number" id="svcNewOdo" placeholder="أدخل القراءة الجديدة للعداد" class="w-full p-3 text-xs bg-slate-900 border border-slate-700 rounded-xl text-white outline-none">
+                        <label id="lblSvcNewOdo" class="block text-xs text-slate-400 mb-1">العداد الجديد بعد التصفير:</label>
+                        <input type="number" id="svcNewOdo" placeholder="0" class="w-full p-3 text-xs bg-slate-900 border border-slate-700 rounded-xl text-white outline-none">
                     </div>
 
                     <button id="serviceSubmitBtn" onclick="submitServiceReset()" class="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-black shadow-lg">
@@ -549,6 +600,35 @@
             renderServiceReceiptsTable();
         }
 
+        // احتساب العداد الفعلي الحالي للآلية قبل التصفير (نفس مجموع الساعات الظاهر في واجهة الإدخال)
+        function getActualCurrentOdometer(v) {
+            const lastResetTime = v.lastServiceTimestamp ? Number(v.lastServiceTimestamp) : 0;
+            const previousStored = Number(v.lastOilOdometer) || 0;
+
+            if ((v.systemType || 'km') === 'hours') {
+                let accumulatedHours = 0;
+                const vehicleRecords = windowRecords.filter(r => {
+                    const rTime = new Date(r.timestamp || r.workDate).getTime();
+                    return r.vehicleCode === v.code && (r.systemType || 'hours') === 'hours' && rTime > lastResetTime;
+                });
+                vehicleRecords.forEach(r => {
+                    accumulatedHours += Number(r.recordedVal) || 0;
+                });
+                return previousStored + accumulatedHours;
+            } else {
+                const vehicleKmRecords = windowRecords.filter(r => {
+                    const rTime = new Date(r.timestamp || r.workDate).getTime();
+                    return r.vehicleCode === v.code && (r.systemType || 'km') === 'km' && rTime > lastResetTime;
+                });
+                if (vehicleKmRecords.length > 0) {
+                    vehicleKmRecords.sort((a, b) => new Date(b.timestamp || b.workDate) - new Date(a.timestamp || a.workDate));
+                    const latestKm = Number(vehicleKmRecords[0].recordedVal) || 0;
+                    return Math.max(previousStored, latestKm);
+                }
+                return previousStored;
+            }
+        }
+
         window.switchView = function(viewId) {
             document.getElementById('view-home').classList.add('hidden');
             document.getElementById('view-driver').classList.add('hidden');
@@ -570,7 +650,7 @@
             if (sysType === 'hours') {
                 if (serviceTabBtnLabel) serviceTabBtnLabel.innerText = "وصل التصفير والصيانة";
                 if (serviceFormTitleHeader) serviceFormTitleHeader.innerText = "وصل التصفير والصيانة وتصفير العداد";
-                if (serviceSubmitBtn) serviceSubmitBtn.innerText = "إصدار وطباعة وصل التصفير (تصفير الرقم بالكامل)";
+                if (serviceSubmitBtn) serviceSubmitBtn.innerText = "إصدار وطباعة وصل التصفير وتحديث العداد";
                 if (driverSubmitBtn) driverSubmitBtn.classList.remove('hidden');
                 document.getElementById('vSubCategoryWrapper').classList.remove('hidden');
                 onAdminSubCategoryChange();
@@ -624,13 +704,15 @@
             const thAdminIntervalHeader = document.getElementById('thAdminIntervalHeader');
             const lblSvcNewOdo = document.getElementById('lblSvcNewOdo');
             const dInfoTotalLabel = document.getElementById('dInfoTotalLabel');
+            const svcPrevLabel = document.getElementById('svcPrevLabel');
 
             if (lblVLastOdo) lblVLastOdo.innerText = "العداد السابق";
             if (lblVInterval) lblVInterval.innerText = isHours ? "حد ساعات الاستحقاق للتنبيه (Interval)" : "حد الكيلومترات للاستحقاق (كم)";
             if (thAdminOdoHeader) thAdminOdoHeader.innerText = "العداد السابق";
             if (thAdminIntervalHeader) thAdminIntervalHeader.innerText = isHours ? "حد ساعات الصيانة" : "حد مسافة الصيانة";
-            if (lblSvcNewOdo) lblSvcNewOdo.innerText = isHours ? "ملاحظة التصفير الجديد:" : "العداد الجديد (كم):";
+            if (lblSvcNewOdo) lblSvcNewOdo.innerText = isHours ? "العداد الجديد بعد التصفير (عادة 0):" : "العداد الجديد (كم):";
             if (dInfoTotalLabel) dInfoTotalLabel.innerText = isHours ? "مجموع الساعات:" : "العداد السابق:";
+            if (svcPrevLabel) svcPrevLabel.innerText = isHours ? "العداد السابق نظام الساعات (مجموع الساعات)" : "العداد السابق (كم)";
 
             const thRecordsValHeader = document.getElementById('thRecordsValHeader');
             const thRecordsExtraHeader = document.getElementById('thRecordsExtraHeader');
@@ -750,22 +832,8 @@
             }
 
             const unit = currentSystem === 'hours' ? 'ساعة' : 'كم';
-            
-            let accumulatedHours = 0;
-            const lastResetTime = v.lastServiceTimestamp ? Number(v.lastServiceTimestamp) : 0;
-            const previousStoredHours = Number(v.lastOilOdometer) || 0; 
-
-            if (currentSystem === 'hours') {
-                const vehicleRecords = windowRecords.filter(r => {
-                    const rTime = new Date(r.timestamp || r.workDate).getTime();
-                    return r.vehicleCode === code && (r.systemType || 'hours') === 'hours' && rTime > lastResetTime;
-                });
-                vehicleRecords.forEach(r => {
-                    accumulatedHours += Number(r.recordedVal) || 0;
-                });
-            }
-
-            const totalSumHours = previousStoredHours + accumulatedHours;
+            const totalSumHours = getActualCurrentOdometer(v);
+            const previousStoredHours = Number(v.lastOilOdometer) || 0;
 
             document.getElementById('dInfoDriver').innerText = v.driver || '-';
             const dInfoOp = document.getElementById('dInfoOperator');
@@ -1067,6 +1135,9 @@
             document.getElementById('atab-content-service').classList.add('hidden');
             document.getElementById('atab-content-records').classList.add('hidden');
             document.getElementById(`atab-content-${tabId}`).classList.remove('hidden');
+            if (tabId === 'service') {
+                onServiceVehicleSelect();
+            }
         };
 
         window.saveVehicleForm = async function(e) {
@@ -1211,12 +1282,16 @@
         function populateServiceSelect() {
             const select = document.getElementById('serviceVehicleSelect');
             if(!select) return;
+            const prevVal = select.value;
             select.innerHTML = '<option value="">-- اختر الآلية --</option>';
             
             const filtered = windowVehicles.filter(v => (v.systemType || 'km') === currentSystem);
             filtered.forEach(v => {
                 select.innerHTML += `<option value="${v.code}">رمز: ${v.code} - ${v.name} (السائق: ${v.driver || 'غير محدد'})</option>`;
             });
+            if (prevVal && select.querySelector(`option[value="${prevVal}"]`)) {
+                select.value = prevVal;
+            }
             onServiceVehicleSelect();
         }
 
@@ -1234,8 +1309,8 @@
 
             const unit = (v.systemType === 'hours') ? 'ساعة' : 'كم';
             document.getElementById('svcName').innerText = v.name;
-            const prevStored = Number(v.lastOilOdometer) || 0;
-            document.getElementById('svcPrevHours').innerText = prevStored.toLocaleString() + ' ' + unit;
+            const actualPrev = getActualCurrentOdometer(v);
+            document.getElementById('svcPrevHours').innerText = actualPrev.toLocaleString() + ' ' + unit;
             if(box) box.classList.remove('hidden');
         };
 
@@ -1251,14 +1326,17 @@
                 return;
             }
 
+            const v = windowVehicles.find(item => item.code === code);
+            if (!v) return;
+
             const oilType = document.getElementById('svcOilType').value;
             const oilQty = document.getElementById('svcOilQty')?.value || '-';
             const filterVal = document.getElementById('svcFilter').value;
             const customServiceDate = document.getElementById('svcDateInput').value || new Date().toISOString().split('T')[0];
             const newOdometerVal = Number(document.getElementById('svcNewOdo').value) || 0;
 
-            const v = windowVehicles.find(item => item.code === code);
-            if (!v) return;
+            // مجموع الساعات الظاهر في واجهة الإدخال قبل التصفير
+            const actualPreviousOdometer = getActualCurrentOdometer(v);
 
             v.lastOilOdometer = newOdometerVal;
             v.lastServiceTimestamp = Date.now();
@@ -1270,11 +1348,12 @@
                 timestamp: customServiceDate,
                 vehicleCode: v.code,
                 vehicleName: v.name,
-                driver: v.driver,
+                driver: v.driver || '-',
                 operator: v.operator || '-',
                 oilType: oilType || 'قياسي',
                 oilQuantity: oilQty,
                 filter: filterVal,
+                previousOdometerUsed: actualPreviousOdometer,
                 resetHoursAmount: newOdometerVal,
                 systemType: v.systemType || 'km',
                 subCategory: v.subCategory || ''
@@ -1283,31 +1362,72 @@
             await setDoc(doc(db, "serviceReceipts", receiptId), receiptObj);
 
             printServiceReceipt(receiptObj);
-            alert('تم اعتماد الصيانة وتحديث العداد السابق بنجاح!');
+            alert('تم اعتماد الصيانة وتحديث العداد بنجاح!');
         };
 
         window.printServiceReceipt = function(receipt) {
             const printTarget = document.getElementById('receipt-print-area');
-            const unit = (receipt.systemType === 'hours') ? 'ساعة' : 'كم';
-            const receiptTitle = (receipt.systemType === 'hours') ? 'وصل تصفير ساعات العمل والصيانة' : 'إيصال تبديل الزيت والصيانة';
-            
-            let oilLine = `<div>الزيت: ${receipt.oilType} (${receipt.oilQuantity || '-'} لتر)</div>`;
+            const isHours = (receipt.systemType === 'hours');
+            const unit = isHours ? 'ساعة' : 'كم';
+
+            const prevVal = (receipt.previousOdometerUsed !== undefined)
+                ? Number(receipt.previousOdometerUsed)
+                : Number(receipt.resetHoursAmount || 0);
+
+            const prevLabelText = isHours ? 'العداد السابق نظام الساعات' : 'العداد السابق';
+
+            const operatorRowHtml = isHours 
+                ? `<tr>
+                       <th>اسم المشغل</th>
+                       <td>${receipt.operator || '-'}</td>
+                   </tr>`
+                : '';
 
             printTarget.innerHTML = `
-                <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 5px;">
-                    <strong style="font-size: 13px;">معامل القالب للكونكريت</strong><br>
-                    <span>${receiptTitle}</span>
+                <div style="text-align: center; border: 2px solid #000; padding: 5px 2px; margin-bottom: 4px; background: #fff;">
+                    <div style="font-size: 16px; font-weight: 900; line-height: 1.3; color: #000;">معامل القالب للكونكريت</div>
+                    <div style="font-size: 14px; font-weight: 900; margin-top: 3px; border-top: 1.5px solid #000; padding-top: 3px; color: #000;">وصل تبديل زيت محرك</div>
                 </div>
-                <div style="margin-top: 5px; border-bottom: 1px dashed #000; padding-bottom: 5px;">
-                    <div>رقم الوصل: #${receipt.id}</div>
-                    <div>الآلية: #${receipt.vehicleCode} - ${receipt.vehicleName}</div>
-                    <div>السائق: ${receipt.driver}</div>
-                    ${oilLine}
-                    <div>الفلتر: ${receipt.filter}</div>
-                    <div>العداد السابق: ${receipt.resetHoursAmount || 0} ${unit}</div>
-                    <div>التاريخ: ${receipt.timestamp}</div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <th>رقم الوصل</th>
+                            <td dir="ltr">#${receipt.id}</td>
+                        </tr>
+                        <tr>
+                            <th>الآلية</th>
+                            <td>#${receipt.vehicleCode} - ${receipt.vehicleName}</td>
+                        </tr>
+                        <tr>
+                            <th>اسم السائق</th>
+                            <td>${receipt.driver || '-'}</td>
+                        </tr>
+                        ${operatorRowHtml}
+                        <tr>
+                            <th>نوع الزيت</th>
+                            <td>${receipt.oilType}</td>
+                        </tr>
+                        <tr>
+                            <th>كمية الزيت</th>
+                            <td>${receipt.oilQuantity || '-'} لتر</td>
+                        </tr>
+                        <tr>
+                            <th>الفلتر</th>
+                            <td>${receipt.filter}</td>
+                        </tr>
+                        <tr>
+                            <th>${prevLabelText}</th>
+                            <td>${prevVal.toLocaleString()} ${unit}</td>
+                        </tr>
+                        <tr>
+                            <th>التاريخ</th>
+                            <td dir="ltr">${receipt.timestamp}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="text-align: center; margin-top: 6px; padding-top: 4px; border-top: 1.5px dashed #000; font-size: 12px; font-weight: 900; color: #000;">
+                    تم إصدار الوصل وحفظ القراءة بنجاح
                 </div>
-                <div style="text-align: center; margin-top: 10px;">تم إصدار الوصل وحفظ القراءة بنجاح</div>
             `;
             document.body.className = 'print-receipt-mode';
             window.print();
@@ -1346,7 +1466,18 @@
 
             filteredReceipts.forEach((r, index) => {
                 const dateStr = r.timestamp || '-';
-                const unit = (r.systemType === 'hours') ? 'ساعة' : 'كم';
+                const isHours = (r.systemType === 'hours');
+                const unit = isHours ? 'ساعة' : 'كم';
+                const prevVal = (r.previousOdometerUsed !== undefined)
+                    ? Number(r.previousOdometerUsed)
+                    : Number(r.resetHoursAmount || 0);
+
+                const driverOpDisplay = isHours 
+                    ? `${r.driver || '-'} / ${r.operator || '-'}` 
+                    : (r.driver || '-');
+
+                const prevBadgeLabel = isHours ? 'العداد السابق نظام الساعات' : 'العداد السابق';
+
                 let actionBtns = `
                     <div class="flex items-center justify-center gap-1.5">
                         <button onclick='printServiceReceipt(${JSON.stringify(r)})' class="px-2.5 py-1 bg-sky-600/30 text-sky-300 hover:bg-sky-600/60 rounded-lg text-xs font-black transition flex items-center gap-1">
@@ -1370,9 +1501,9 @@
                     <tr>
                         <td class="p-3">${index + 1}</td>
                         <td class="p-3 text-white">#${r.vehicleCode} - ${r.vehicleName}</td>
-                        <td class="p-3">${r.driver}</td>
+                        <td class="p-3">${driverOpDisplay}</td>
                         <td class="p-3">${oilInfoText}</td>
-                        <td class="p-3 font-mono text-amber-400">العداد السابق: ${r.resetHoursAmount || 0} ${unit}</td>
+                        <td class="p-3 font-mono text-amber-400">${prevBadgeLabel}: ${prevVal.toLocaleString()} ${unit}</td>
                         <td class="p-3 text-slate-400">${dateStr}</td>
                         <td class="p-3 text-center">${actionBtns}</td>
                     </tr>
@@ -1599,4 +1730,3 @@
     </script>
 </body>
 </html>
-```[cite: 1]
