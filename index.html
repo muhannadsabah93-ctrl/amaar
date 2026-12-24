@@ -39,6 +39,14 @@
             @page {
                 margin: 0 !important;
             }
+            @page a5-page {
+                size: A5 portrait;
+                margin: 4mm;
+            }
+            @page a4-page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
 
             body * { visibility: hidden; }
             
@@ -53,66 +61,98 @@
                 visibility: visible;
             }
 
+            html:has(body.print-receipt-mode),
+            body.print-receipt-mode {
+                height: 202mm !important;
+                max-height: 202mm !important;
+                overflow: hidden !important;
+            }
+
             body.print-receipt-mode #receipt-print-area {
                 display: block !important;
-                position: absolute !important;
+                page: a5-page;
+                position: fixed !important;
                 top: 0 !important;
                 left: 0 !important;
                 right: 0 !important;
-                width: 58mm !important;
-                max-width: 58mm !important;
+                bottom: 0 !important;
+                width: 100% !important;
+                height: 198mm !important;
+                max-height: 198mm !important;
+                max-width: 138mm !important;
                 margin: 0 auto !important;
-                padding: 0 1.5mm !important;
+                padding: 0 !important;
                 font-family: 'Tajawal', 'Cairo', sans-serif !important;
-                font-size: 11px !important;
-                font-weight: 800 !important;
-                line-height: 1.35 !important;
                 color: #000000 !important;
                 background: #ffffff !important;
-                text-align: center !important;
+                direction: rtl !important;
                 box-sizing: border-box !important;
+                overflow: hidden !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
             }
 
-            body.print-receipt-mode #receipt-print-area table.thermal-receipt-table {
+            body.print-receipt-mode #receipt-print-area .a5-receipt-box {
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                height: 196mm !important;
+                max-height: 196mm !important;
+                border: 2.5px solid #000000 !important;
+                border-radius: 8px !important;
+                padding: 12px 12px !important;
+                background: #ffffff !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            body.print-receipt-mode #receipt-print-area table.a5-receipt-table {
                 width: 100% !important;
-                max-width: 54mm !important;
-                margin: 4px auto !important;
+                margin: 14px 0 !important;
                 border-collapse: collapse !important;
                 table-layout: fixed !important;
                 text-align: center !important;
             }
 
-            body.print-receipt-mode #receipt-print-area table.thermal-receipt-table th,
-            body.print-receipt-mode #receipt-print-area table.thermal-receipt-table td {
-                border: 1.5px solid #000000 !important;
-                padding: 3px 2px !important;
-                font-size: 10px !important;
-                font-weight: 900 !important;
+            body.print-receipt-mode #receipt-print-area table.a5-receipt-table th,
+            body.print-receipt-mode #receipt-print-area table.a5-receipt-table td {
+                border: 2px solid #000000 !important;
+                padding: 10px 6px !important;
+                font-size: 13px !important;
+                font-weight: 800 !important;
                 color: #000000 !important;
                 background: #ffffff !important;
                 text-align: center !important;
                 vertical-align: middle !important;
                 word-wrap: break-word !important;
-                overflow-wrap: anywhere !important;
             }
 
-            body.print-receipt-mode #receipt-print-area .thermal-feed-end {
-                height: 20mm !important;
+            body.print-receipt-mode #receipt-print-area table.a5-receipt-table th {
+                background-color: #e2e8f0 !important;
+                font-weight: 900 !important;
+                font-size: 13px !important;
+            }
+
+            body.print-receipt-mode #receipt-print-area .a5-meta-row {
                 display: flex !important;
-                flex-direction: column !important;
-                justify-content: flex-end !important;
+                justify-content: space-between !important;
                 align-items: center !important;
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 6px !important;
+                padding: 8px 12px !important;
+                margin-top: 10px !important;
                 font-size: 12px !important;
-                line-height: 1 !important;
-                color: #000000 !important;
+                font-weight: 800 !important;
+                background-color: #f8fafc !important;
             }
 
             body.print-report-mode #printable-report, body.print-report-mode #printable-report * { visibility: visible; }
             body.print-report-mode #printable-report {
-                display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 15mm;
+                display: block !important; page: a4-page; position: absolute; left: 0; top: 0; width: 100%; padding: 15mm;
                 direction: rtl; background-color: #ffffff !important; color: #000000 !important; font-family: 'Tajawal', sans-serif;
             }
             body.print-report-mode #printable-report table { width: 100%; border-collapse: collapse; margin-top: 15px; background-color: #ffffff !important; }
@@ -1326,6 +1366,10 @@
             const v = windowVehicles.find(item => item.code === code);
             if (!v) return;
 
+            const prevOdoVal = Number(v.lastOilOdometer) || 0;
+            const intervalVal = Number(v.oilInterval) || (v.systemType === 'hours' ? 250 : 5000);
+            const dueOdoVal = newOdometerVal + intervalVal;
+
             v.lastOilOdometer = newOdometerVal;
             v.lastServiceTimestamp = Date.now();
             await setDoc(doc(db, "vehicles", v.code), v);
@@ -1341,7 +1385,10 @@
                 oilType: oilType || 'قياسي',
                 oilQuantity: oilQty,
                 filter: filterVal,
+                prevOdometerAmount: prevOdoVal,
                 resetHoursAmount: newOdometerVal,
+                dueOdometerAmount: dueOdoVal,
+                oilInterval: intervalVal,
                 systemType: v.systemType || 'km',
                 subCategory: v.subCategory || ''
             };
@@ -1354,57 +1401,89 @@
 
         window.printServiceReceipt = function(receipt) {
             const printTarget = document.getElementById('receipt-print-area');
-            const unit = (receipt.systemType === 'hours') ? 'ساعة' : 'كم';
-            const receiptTitle = (receipt.systemType === 'hours') ? 'وصل تصفير ساعات العمل والصيانة' : 'إيصال تبديل الزيت والصيانة';
-            const oilDisplay = `${receipt.oilType || 'قياسي'} (${receipt.oilQuantity || '-'} لتر)`;
+            const isHours = (receipt.systemType === 'hours');
+            const unit = isHours ? 'ساعة' : 'كم';
             const driverDisplay = (receipt.operator && receipt.operator !== '-')
                 ? `${receipt.driver || '-'} / ${receipt.operator}`
                 : (receipt.driver || '-');
 
+            const oilDisplay = `${receipt.oilType || 'قياسي'} (${receipt.oilQuantity || '-'} لتر) - ${receipt.filter || '-'}`;
+
+            // محاولة إيجاد بيانات الآلية لحساب العداد عند الاستحقاق في حال لم تكن مخزنة في الإيصالات القديمة
+            const vehicle = windowVehicles.find(item => item.code === receipt.vehicleCode);
+            const interval = Number(receipt.oilInterval) || (vehicle ? Number(vehicle.oilInterval) : (isHours ? 250 : 5000));
+            const prevOdo = (receipt.prevOdometerAmount !== undefined) ? Number(receipt.prevOdometerAmount) : Number(receipt.resetHoursAmount || 0);
+            const dueOdo = (receipt.dueOdometerAmount !== undefined)
+                ? Number(receipt.dueOdometerAmount)
+                : (Number(receipt.resetHoursAmount || 0) + interval);
+
+            const formSubTitle = isHours ? 'استمارة تبديل الزيت وتصفير الساعات للآليات' : 'استمارة تبديل الزيت للآليات';
+
             printTarget.innerHTML = `
-                <div style="text-align: center; border-bottom: 2px solid #000; padding: 2px 0 4px 0; margin-bottom: 4px;">
-                    <div style="font-size: 13px; font-weight: 900; color: #000;">معامل القالب للكونكريت</div>
-                    <div style="font-size: 11px; font-weight: 800; color: #000; margin-top: 2px;">${receiptTitle}</div>
+                <div class="a5-receipt-box">
+                    <!-- الترويسة العلوية -->
+                    <div style="text-align: center; border-bottom: 2.5px solid #000; padding-bottom: 10px; margin-bottom: 12px;">
+                        <div style="font-size: 22px; font-weight: 900; color: #000; letter-spacing: 0.3px;">معامل القالب للكونكريت</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #000; margin-top: 4px;">قسم الآليات والزيوت</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #000; margin-top: 6px; display: inline-block; border: 1.5px solid #000; padding: 3px 14px; border-radius: 20px; background: #f1f5f9;">${formSubTitle}</div>
+                    </div>
+
+                    <!-- بيانات الوصل الإضافية -->
+                    <div class="a5-meta-row">
+                        <span>رقم الوصل: #${receipt.id}</span>
+                        <span>اسم الآلية: ${receipt.vehicleName || '-'}</span>
+                    </div>
+
+                    <!-- الجدول الرئيسي -->
+                    <table class="a5-receipt-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 16%;">رمز الآلية</th>
+                                <th style="width: 24%;">اسم السائق</th>
+                                <th style="width: 20%;">تاريخ التبديل السابق</th>
+                                <th style="width: 20%;">العداد السابق</th>
+                                <th style="width: 20%;">العداد عند الاستحقاق</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="font-size: 14px; font-weight: 900;">#${receipt.vehicleCode || '-'}</td>
+                                <td>${driverDisplay}</td>
+                                <td>${receipt.timestamp || '-'}</td>
+                                <td>${prevOdo.toLocaleString()} ${unit}</td>
+                                <td style="font-weight: 900;">${dueOdo.toLocaleString()} ${unit}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- تفاصيل الزيت والفلتر -->
+                    <div class="a5-meta-row" style="margin-top: 8px; flex-wrap: wrap; gap: 6px;">
+                        <span>نوع وكمية الزيت والفلتر: <strong>${oilDisplay}</strong></span>
+                        <span>العداد الجديد بعد التصفير: <strong>${Number(receipt.resetHoursAmount || 0).toLocaleString()} ${unit}</strong></span>
+                    </div>
+
+                    <!-- التوقيعات -->
+                    <div style="margin-top: auto; padding-top: 28px;">
+                        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: 12px; font-weight: 800; color: #000;">
+                            <div style="text-align: center; width: 24%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع السائق</div>
+                            </div>
+                            <div style="text-align: center; width: 24%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">فني الصيانة</div>
+                            </div>
+                            <div style="text-align: center; width: 24%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">مسؤول الآليات</div>
+                            </div>
+                            <div style="text-align: center; width: 24%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع المدير</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; border-top: 1.5px dashed #000; padding-top: 8px; margin-top: 22px; font-size: 11px; font-weight: 700; color: #333;">
+                        تم إصدار الاستمارة وحفظ القراءة بنجاح - نظام إدارة الآليات الموحد
+                    </div>
                 </div>
-
-                <table class="thermal-receipt-table">
-                    <tbody>
-                        <tr>
-                            <th style="width: 38%;">رقم الوصل</th>
-                            <td style="width: 62%;">#${receipt.id}</td>
-                        </tr>
-                        <tr>
-                            <th>الآلية</th>
-                            <td>#${receipt.vehicleCode} - ${receipt.vehicleName}</td>
-                        </tr>
-                        <tr>
-                            <th>السائق / المشغل</th>
-                            <td>${driverDisplay}</td>
-                        </tr>
-                        <tr>
-                            <th>نوع والكمية</th>
-                            <td>${oilDisplay}</td>
-                        </tr>
-                        <tr>
-                            <th>الفلتر</th>
-                            <td>${receipt.filter || '-'}</td>
-                        </tr>
-                        <tr>
-                            <th>العداد السابق</th>
-                            <td>${Number(receipt.resetHoursAmount || 0).toLocaleString()} ${unit}</td>
-                        </tr>
-                        <tr>
-                            <th>التاريخ</th>
-                            <td>${receipt.timestamp || '-'}</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <div style="text-align: center; border-top: 2px solid #000; padding-top: 4px; margin-top: 4px; font-size: 10px; font-weight: 900; color: #000;">
-                    تم إصدار الوصل وحفظ القراءة بنجاح
-                </div>
-
-                <div class="thermal-feed-end">.</div>
             `;
             document.body.className = 'print-receipt-mode';
             window.print();
@@ -1696,4 +1775,3 @@
     </script>
 </body>
 </html>
-```[cite: 1]
