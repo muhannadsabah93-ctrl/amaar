@@ -40,7 +40,7 @@
                 margin: 0 !important;
             }
             @page a5-page {
-                size: A5 portrait;
+                size: A5 landscape;
                 margin: 4mm;
             }
             @page a4-page {
@@ -63,8 +63,9 @@
 
             html:has(body.print-receipt-mode),
             body.print-receipt-mode {
-                height: 202mm !important;
-                max-height: 202mm !important;
+                width: 202mm !important;
+                height: 140mm !important;
+                max-height: 140mm !important;
                 overflow: hidden !important;
             }
 
@@ -76,10 +77,10 @@
                 left: 0 !important;
                 right: 0 !important;
                 bottom: 0 !important;
-                width: 100% !important;
-                height: 198mm !important;
-                max-height: 198mm !important;
-                max-width: 138mm !important;
+                width: 200mm !important;
+                max-width: 200mm !important;
+                height: 138mm !important;
+                max-height: 138mm !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
                 font-family: 'Tajawal', 'Cairo', sans-serif !important;
@@ -98,11 +99,12 @@
                 display: flex !important;
                 flex-direction: column !important;
                 justify-content: space-between !important;
-                height: 196mm !important;
-                max-height: 196mm !important;
+                width: 100% !important;
+                height: 136mm !important;
+                max-height: 136mm !important;
                 border: 2.5px solid #000000 !important;
                 border-radius: 8px !important;
-                padding: 12px 12px !important;
+                padding: 10px 14px !important;
                 background: #ffffff !important;
                 box-sizing: border-box !important;
                 overflow: hidden !important;
@@ -112,7 +114,7 @@
 
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table {
                 width: 100% !important;
-                margin: 14px 0 !important;
+                margin: 8px 0 !important;
                 border-collapse: collapse !important;
                 table-layout: fixed !important;
                 text-align: center !important;
@@ -121,8 +123,8 @@
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table th,
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table td {
                 border: 2px solid #000000 !important;
-                padding: 10px 6px !important;
-                font-size: 13px !important;
+                padding: 7px 6px !important;
+                font-size: 12.5px !important;
                 font-weight: 800 !important;
                 color: #000000 !important;
                 background: #ffffff !important;
@@ -134,7 +136,7 @@
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table th {
                 background-color: #e2e8f0 !important;
                 font-weight: 900 !important;
-                font-size: 13px !important;
+                font-size: 12.5px !important;
             }
 
             body.print-receipt-mode #receipt-print-area .a5-meta-row {
@@ -143,8 +145,8 @@
                 align-items: center !important;
                 border: 1.5px solid #000000 !important;
                 border-radius: 6px !important;
-                padding: 8px 12px !important;
-                margin-top: 10px !important;
+                padding: 6px 12px !important;
+                margin-top: 6px !important;
                 font-size: 12px !important;
                 font-weight: 800 !important;
                 background-color: #f8fafc !important;
@@ -1463,24 +1465,21 @@
                     </div>
 
                     <!-- التوقيعات -->
-                    <div style="margin-top: auto; padding-top: 28px;">
-                        <div style="display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: 12px; font-weight: 800; color: #000;">
-                            <div style="text-align: center; width: 24%;">
-                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع السائق</div>
+                    <div style="margin-top: auto; padding-top: 14px;">
+                        <div style="display: flex; justify-content: space-between; gap: 14px; padding: 0 8px; font-size: 12.5px; font-weight: 800; color: #000;">
+                            <div style="text-align: center; width: 32%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع مسؤول الحاسبة</div>
                             </div>
-                            <div style="text-align: center; width: 24%;">
-                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">فني الصيانة</div>
+                            <div style="text-align: center; width: 32%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع مدير الآليات</div>
                             </div>
-                            <div style="text-align: center; width: 24%;">
-                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">مسؤول الآليات</div>
-                            </div>
-                            <div style="text-align: center; width: 24%;">
-                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع المدير</div>
+                            <div style="text-align: center; width: 32%;">
+                                <div style="border-top: 1.5px solid #000; padding-top: 6px;">توقيع مدير المعامل</div>
                             </div>
                         </div>
                     </div>
 
-                    <div style="text-align: center; border-top: 1.5px dashed #000; padding-top: 8px; margin-top: 22px; font-size: 11px; font-weight: 700; color: #333;">
+                    <div style="text-align: center; border-top: 1.5px dashed #000; padding-top: 5px; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: #333;">
                         تم إصدار الاستمارة وحفظ القراءة بنجاح - نظام إدارة الآليات الموحد
                     </div>
                 </div>
