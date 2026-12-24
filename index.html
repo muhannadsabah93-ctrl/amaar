@@ -37,11 +37,12 @@
 
         @media print {
             @page {
+                size: A4 portrait;
                 margin: 0 !important;
             }
             @page a5-page {
-                size: A5 landscape;
-                margin: 4mm;
+                size: A4 portrait;
+                margin: 0 !important;
             }
             @page a4-page {
                 size: A4 portrait;
@@ -50,23 +51,21 @@
 
             body * { visibility: hidden; }
             
-            html, body.print-receipt-mode {
+            html,
+            html:has(body.print-receipt-mode),
+            body.print-receipt-mode {
                 margin: 0 !important;
                 padding: 0 !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                max-height: 297mm !important;
                 background: #ffffff !important;
+                overflow: hidden !important;
             }
 
             body.print-receipt-mode #receipt-print-area,
             body.print-receipt-mode #receipt-print-area * {
                 visibility: visible;
-            }
-
-            html:has(body.print-receipt-mode),
-            body.print-receipt-mode {
-                width: 202mm !important;
-                height: 140mm !important;
-                max-height: 140mm !important;
-                overflow: hidden !important;
             }
 
             body.print-receipt-mode #receipt-print-area {
@@ -76,13 +75,12 @@
                 top: 0 !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: 0 !important;
-                width: 200mm !important;
-                max-width: 200mm !important;
-                height: 138mm !important;
-                max-height: 138mm !important;
-                margin: 0 auto !important;
-                padding: 0 !important;
+                width: 210mm !important;
+                max-width: 210mm !important;
+                height: 148.5mm !important;
+                max-height: 148.5mm !important;
+                margin: 0 !important;
+                padding: 5mm 6mm 3mm 6mm !important;
                 font-family: 'Tajawal', 'Cairo', sans-serif !important;
                 color: #000000 !important;
                 background: #ffffff !important;
@@ -100,12 +98,13 @@
                 flex-direction: column !important;
                 justify-content: space-between !important;
                 width: 100% !important;
-                height: 136mm !important;
-                max-height: 136mm !important;
+                height: 139mm !important;
+                max-height: 139mm !important;
                 border: 2.5px solid #000000 !important;
                 border-radius: 8px !important;
-                padding: 10px 14px !important;
+                padding: 9px 14px !important;
                 background: #ffffff !important;
+                color: #000000 !important;
                 box-sizing: border-box !important;
                 overflow: hidden !important;
                 page-break-inside: avoid !important;
@@ -114,7 +113,7 @@
 
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table {
                 width: 100% !important;
-                margin: 8px 0 !important;
+                margin: 7px 0 !important;
                 border-collapse: collapse !important;
                 table-layout: fixed !important;
                 text-align: center !important;
@@ -123,7 +122,7 @@
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table th,
             body.print-receipt-mode #receipt-print-area table.a5-receipt-table td {
                 border: 2px solid #000000 !important;
-                padding: 7px 6px !important;
+                padding: 6px 6px !important;
                 font-size: 12.5px !important;
                 font-weight: 800 !important;
                 color: #000000 !important;
@@ -149,6 +148,7 @@
                 margin-top: 6px !important;
                 font-size: 12px !important;
                 font-weight: 800 !important;
+                color: #000000 !important;
                 background-color: #f8fafc !important;
             }
 
@@ -1485,8 +1485,13 @@
                 </div>
             `;
             document.body.className = 'print-receipt-mode';
+            const clearPrintMode = () => {
+                document.body.className = '';
+                window.removeEventListener('afterprint', clearPrintMode);
+            };
+            window.addEventListener('afterprint', clearPrintMode);
             window.print();
-            document.body.className = '';
+            setTimeout(clearPrintMode, 1000);
         };
 
         window.deleteServiceReceipt = async function(receiptId) {
